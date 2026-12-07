@@ -1,0 +1,27 @@
+---
+permalink: /feed/water-main.xml
+eleventyExcludeFromCollections: true
+layout: false
+---
+<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet href="/feed/pretty-atom-feed.xsl" type="text/xsl"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{{ metadata.site_title }} Water Main</title>
+  <subtitle>Every post and page from the Whitestone family of publications.</subtitle>
+  <link href="{{ '/feed/water-main.xml' | absUrl(metadata.url) }}" rel="self"/>
+  <link href="{{ '/' | absUrl(metadata.url) }}"/>
+  <updated>{{ page.date | isoDate }}</updated>
+  <id>{{ '/feed/water-main.xml' | absUrl(metadata.url) }}</id>
+  <author>
+    <name>{{ metadata.site_title }}</name>
+  </author>
+{%- for item in watermain | waterMain %}
+  <entry>
+    <title>{{ item.title }}</title>
+    <link href="{{ item.url }}"/>
+    <id>{{ item.url }}</id>
+    <updated>{{ item.updated }}</updated>
+    <summary>{{ item.summary }}</summary>
+  </entry>
+{%- endfor %}
+</feed>

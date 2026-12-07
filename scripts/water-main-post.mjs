@@ -1,0 +1,319 @@
+// Queues posts for @whitestone@beep.town from src/_data/watermain.json using Mastodon's
+// scheduled statuses. The account itself is the record of what has gone out, so there is no
+// state file. Usage: node scripts/water-main-post.mjs [--dry-run | --test]
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+
+const SERVER = "https://beep.town";
+const ACCOUNT = "whitestone";
+const ZONE = "America/Chicago";
+const START = "2027-01-01";
+const FIRST_HOUR = 6;
+const LAST_HOUR = 22;
+const DAYS_AHEAD = 7;
+const DAILY_MAX = 25; // Mastodon's limit on scheduled statuses per day.
+const NEW_DAYS = 30;
+const DATA_FILE = new URL("../src/_data/watermain.json", import.meta.url);
+
+const DAY = 86_400_000;
+const MINUTE = 60_000;
+const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
+
+const wallClock = new Intl.DateTimeFormat("en-US", {
+	timeZone: ZONE, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+	hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
+function central(date) {
+	const p = Object.fromEntries(wallClock.formatToParts(date).map(({ type, value }) => [type, value]));
+	return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour), minute: Number(p.minute), second: Number(p.second) };
+}
+
+// UTC instant for a Central wall-clock time; correct on both sides of daylight saving.
+function fromCentral(day, minutesAfterMidnight) {
+	const wanted = Date.parse(`${day}T00:00:00Z`) + minutesAfterMidnight * MINUTE;
+	const offsetAt = (instant) => {
+		const c = central(new Date(instant));
+		return Date.parse(`${c.day}T00:00:00Z`) + ((c.hour * 60 + c.minute) * 60 + c.second) * 1000 - instant;
+	};
+	return new Date(wanted - offsetAt(wanted - offsetAt(wanted)));
+}
+
+const addDays = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY).toISOString().slice(0, 10);
+const daysLeftInYear = (day) => (Date.parse(`${day.slice(0, 4)}-12-31T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / DAY + 1;
+
+// `count` odd-minute times spread over the posting window, identical on every run for a given day.
+function slotTimes(day, count) {
+	const segment = ((LAST_HOUR - FIRST_HOUR) * 60) / count;
+	return Array.from({ length: count }, (_, i) => {
+		const jitter = parseInt(hash(`${day}/${i}`).slice(0, 8), 16) % Math.max(1, Math.floor(segment / 2));
+		const offset = Math.floor(i * segment + segment / 4 + jitter) | 1;
+		return fromCentral(day, FIRST_HOUR * 60 + offset);
+	});
+}
+
+const eligible = (entries) => Object.keys(entries).filter((url) => entries[url].words > 200 && !entries[url].paid);
+
+// New means first seen after the initial crawl and recently published.
+function isNew(entry, now) {
+	if (!entry.added) return false;
+	if (entry.date.length === 10) return now - Date.parse(entry.date) <= NEW_DAYS * DAY;
+	return entry.date === central(now).day.slice(0, 4);
+}
+
+// `queued` holds what is already published or scheduled: { url, at: Date, icymi }.
+function plan(entries, queued, now) {
+	const all = [...queued];
+	const added = [];
+	const earliest = now.getTime() + 10 * MINUTE; // A past time would publish immediately.
+	const today = central(now).day;
+	const days = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i)).filter((day) => day >= START);
+	const onDay = (day) => all.filter((item) => central(item.at).day === day);
+	const clear = (time, minutes) => all.every((item) => Math.abs(item.at - time) >= minutes * MINUTE);
+	const add = (url, at, icymi) => {
+		const item = { url, at, icymi };
+		all.push(item);
+		added.push(item);
+	};
+
+	const urls = eligible(entries);
+	const seen = new Set(all.map((item) => item.url));
+	const fresh = urls
+		.filter((url) => !seen.has(url) && isNew(entries[url], now))
+		.sort((a, b) => entries[b].date.localeCompare(entries[a].date) || a.localeCompare(b));
+
+	// New writing takes the next open times, about an hour apart, on top of the day's #ICYMI posts.
+	for (const url of fresh) {
+		search: for (const day of days) {
+			if (onDay(day).length >= DAILY_MAX) continue;
+			for (let offset = 1; offset < (LAST_HOUR - FIRST_HOUR) * 60; offset += 62) {
+				const at = fromCentral(day, FIRST_HOUR * 60 + offset);
+				if (at < earliest || !clear(at, 15)) continue;
+				add(url, at, false);
+				break search;
+			}
+		}
+	}
+
+	const held = new Set(fresh);
+	for (const day of days) {
+		const year = day.slice(0, 4);
+		const done = new Set(all.filter((item) => central(item.at).day.startsWith(year)).map((item) => item.url));
+		const pool = urls
+			.filter((url) => !done.has(url) && !held.has(url))
+			.map((url) => [hash(`${year} ${url}`), url])
+			.sort(([a], [b]) => a.localeCompare(b));
+		const already = onDay(day).filter((item) => item.icymi).length;
+		const target = Math.ceil((pool.length + already) / daysLeftInYear(day));
+		if (target > DAILY_MAX) throw new Error(`${day} needs ${target} posts, more than Mastodon allows (${DAILY_MAX}).`);
+		let need = Math.min(target - already, DAILY_MAX - onDay(day).length, pool.length);
+		for (const at of target ? slotTimes(day, target) : []) {
+			if (need <= 0) break;
+			if (at < earliest || !clear(at, 15)) continue;
+			add(pool.pop()[1], at, true);
+			need -= 1;
+		}
+	}
+	return added.sort((a, b) => a.at - b.at);
+}
+
+const GENERIC = new Set(["icymi", "posts", "post", "uncategorized", "blog", "general", "article", "articles", "news"]);
+const STOPWORDS = new Set(
+	("about after again against also among another because been before being between both could does from have here into more most " +
+		"much must need only other over part same should some still such than that their them then there these they this those through " +
+		"under very was were what when where which while whose will with within without would your upon toward towards review interview").split(" "),
+);
+
+function hashtag(term) {
+	const words = String(term).normalize("NFC").replace(/['’]s?(?=\s|-|$)/g, "").match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+	const tag = words.map((word) => word[0].toUpperCase() + word.slice(1)).join("");
+	if (words.length > 4 || tag.length < 3 || tag.length > 30 || !/\p{L}/u.test(tag) || GENERIC.has(tag.toLowerCase())) return "";
+	return tag;
+}
+
+const titleWords = (text) => (String(text).match(/[\p{L}\p{M}'’-]{4,}/gu) ?? []).filter((word) => !STOPWORDS.has(word.toLowerCase()));
+
+// How many entries use each tag, so a post gets the three that set it apart.
+function tagCounts(entries) {
+	const counts = new Map();
+	for (const url of eligible(entries)) {
+		const entry = entries[url];
+		for (const tag of new Set([...entry.tags, ...titleWords(entry.title)].map((term) => hashtag(term).toLowerCase()))) {
+			counts.set(tag, (counts.get(tag) ?? 0) + 1);
+		}
+	}
+	return counts;
+}
+
+function hashtags(entry, counts) {
+	const picked = new Map();
+	// The article's own keywords first, then words from its title, then from its summary.
+	for (const terms of [entry.tags, titleWords(entry.title), titleWords(entry.summary)]) {
+		const ranked = terms
+			.map(hashtag)
+			.filter(Boolean)
+			.sort((a, b) => (counts.get(a.toLowerCase()) ?? 0) - (counts.get(b.toLowerCase()) ?? 0));
+		for (const tag of ranked) if (picked.size < 3 && !picked.has(tag.toLowerCase())) picked.set(tag.toLowerCase(), `#${tag}`);
+	}
+	return [...picked.values()];
+}
+
+function formatPost(url, entry, icymi, counts) {
+	// beep.town forbids bots mentioning people, so an @ in a title must not become a mention.
+	const title = entry.title.replace(/@(?=\w)/g, "@​").slice(0, 400);
+	return `${icymi ? "#ICYMI " : ""}${title}\n\n${url}\n\n${hashtags(entry, counts).join(" ")}`.trim();
+}
+
+const normal = (url) => {
+	try {
+		return new URL(url).href;
+	} catch {
+		return "";
+	}
+};
+
+// Every link in a status, whether read from its HTML or from the scheduled plain text.
+function linksIn(content) {
+	const hrefs = [...content.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+	const text = content.replace(/<\/p>|<br\s*\/?>/g, " ").replace(/<[^>]+>/g, "");
+	const unescape = (url) => url.replaceAll("&#39;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+	return [...hrefs, ...(text.match(/https:\/\/\S+/g) ?? [])].map((url) => normal(unescape(url)));
+}
+
+async function api(path, options = {}) {
+	const response = await fetch(new URL(path, SERVER), { ...options, signal: AbortSignal.timeout(60_000) });
+	if (!response.ok) throw new Error(`${path} failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
+	return { data: await response.json(), link: response.headers.get("link") ?? "" };
+}
+
+async function pages(first, headers, enough = () => false) {
+	const items = [];
+	for (let next = first; next; ) {
+		const { data, link } = await api(next, { headers });
+		items.push(...data);
+		next = data.length && !enough(data.at(-1)) ? link.match(/<([^>]+)>;\s*rel="next"/)?.[1] : null;
+		// Never send the token to another host.
+		if (next && new URL(next).origin !== SERVER) throw new Error(`Unexpected pagination link: ${next}`);
+	}
+	return items;
+}
+
+async function readQueue(entries, token, now) {
+	const known = new Map(Object.keys(entries).map((url) => [normal(url), url]));
+	const headers = token ? { authorization: `Bearer ${token}` } : {};
+	const toItems = (content, date) => {
+		const url = linksIn(content).map((link) => known.get(link)).find(Boolean);
+		const icymi = content.replace(/<[^>]+>/g, "").startsWith("#ICYMI");
+		return url ? [{ url, at: new Date(date), icymi }] : [];
+	};
+
+	const since = Math.min(fromCentral(`${central(now).day.slice(0, 4)}-01-01`, 0).getTime(), now.getTime() - 45 * DAY);
+	// Scheduled first: a post that goes out between the two reads then shows up in both, not neither.
+	const scheduled = token ? await pages("/api/v1/scheduled_statuses?limit=40", headers) : [];
+	const { data: account } = await api(`/api/v1/accounts/lookup?acct=${ACCOUNT}`);
+	const published = await pages(
+		`/api/v1/accounts/${account.id}/statuses?limit=40&exclude_reblogs=true`,
+		headers,
+		(last) => Date.parse(last.created_at) < since,
+	);
+	return [
+		...published.filter((s) => Date.parse(s.created_at) >= since).flatMap((s) => toItems(s.content, s.created_at)),
+		...scheduled.flatMap((s) => toItems(s.params.text, s.scheduled_at)),
+	];
+}
+
+async function main() {
+	const dryRun = process.argv.includes("--dry-run");
+	const token = process.env.MASTODON_ACCESS_TOKEN;
+	if (!token && !dryRun) throw new Error("MASTODON_ACCESS_TOKEN is required.");
+	const entries = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+	const total = eligible(entries).length;
+	if (!total) throw new Error("No eligible content in watermain.json.");
+
+	// Before the start date there is nothing to queue, so a dry run previews the first week instead.
+	const preview = dryRun && central(new Date()).day < START;
+	const now = preview ? fromCentral(addDays(START, -1), 5 * 60) : new Date();
+	// Any failed read throws before anything is posted, which is what prevents repeats.
+	const queued = await readQueue(entries, token, now);
+	const additions = plan(entries, queued, now);
+	const counts = tagCounts(entries);
+	console.log(`${total} eligible, ${queued.length} already posted or scheduled, ${additions.length} to schedule.`);
+
+	for (const { url, at, icymi } of additions) {
+		const text = formatPost(url, entries[url], icymi, counts);
+		const when = at.toLocaleString("en-US", { timeZone: ZONE, dateStyle: "medium", timeStyle: "short" });
+		console.log(`\n[${when} Central]\n${text}`);
+		if (dryRun) continue;
+		await api("/api/v1/statuses", {
+			method: "POST",
+			headers: {
+				authorization: `Bearer ${token}`,
+				"content-type": "application/x-www-form-urlencoded",
+				"idempotency-key": hash(`${url} ${at.toISOString()}`),
+			},
+			body: new URLSearchParams({ status: text, visibility: "public", language: "en", scheduled_at: at.toISOString() }),
+		});
+	}
+
+	const today = central(now).day;
+	const upcoming = [...queued, ...additions].filter((item) => item.at > now).length;
+	if (!upcoming && addDays(today, DAYS_AHEAD) >= START) throw new Error("Nothing is scheduled for the coming week.");
+}
+
+function selfTest() {
+	const iso = (day, minutes) => fromCentral(day, minutes).toISOString();
+	assert.equal(iso("2027-01-15", 361), "2027-01-15T12:01:00.000Z");
+	assert.equal(iso("2027-07-15", 361), "2027-07-15T11:01:00.000Z");
+	assert.equal(iso("2027-03-14", 361), "2027-03-14T11:01:00.000Z");
+	assert.equal(iso("2027-11-07", 361), "2027-11-07T12:01:00.000Z");
+	for (const count of [1, 5, 12, DAILY_MAX]) {
+		const slots = slotTimes("2027-03-14", count);
+		assert.equal(new Set(slots.map(Number)).size, count);
+		for (const slot of slots) {
+			const c = central(slot);
+			assert(c.minute % 2 === 1 && c.hour >= FIRST_HOUR && c.hour < LAST_HOUR, slot.toISOString());
+		}
+	}
+
+	const entry = (extra) => ({ title: "Political Theology", date: "2018", summary: "", tags: [], words: 900, added: "", ...extra });
+	const entries = Object.fromEntries(Array.from({ length: 1700 }, (_, i) => [`https://a.test/${i}/`, entry()]));
+	entries["https://a.test/short/"] = entry({ words: 200 });
+	entries["https://a.test/paid/"] = entry({ paid: true });
+
+	// A year of daily runs, including a new article and a ten-day outage.
+	const queued = [];
+	assert.equal(plan(entries, [], new Date("2026-12-07T12:00:00Z")).length, 0);
+	for (let day = "2026-12-24"; day <= "2027-12-31"; day = addDays(day, 1)) {
+		if (day === "2027-05-01") entries["https://a.test/new/"] = entry({ added: day, date: day });
+		if (day >= "2027-08-01" && day <= "2027-08-10") continue;
+		const now = fromCentral(day, 4 * 60);
+		const added = plan(entries, queued, now);
+		assert(added.every((item) => item.at > now && central(item.at).day >= START));
+		queued.push(...added);
+		assert.equal(plan(entries, queued, now).filter((i) => central(i.at).day === day).length, 0, `rerun added posts on ${day}`);
+	}
+	const in2027 = queued.filter((item) => central(item.at).day.startsWith("2027"));
+	assert.equal(in2027.length, 1701);
+	assert.equal(new Set(in2027.map((item) => item.url)).size, 1701);
+	const fresh = in2027.find((item) => item.url === "https://a.test/new/");
+	assert(!fresh.icymi && central(fresh.at).day === "2027-05-01");
+	const perDay = new Map();
+	for (const item of in2027) perDay.set(central(item.at).day, (perDay.get(central(item.at).day) ?? 0) + 1);
+	assert.equal(perDay.size, 365 - 3, "days without posts beyond the outage");
+	assert(Math.max(...perDay.values()) <= 8);
+
+	const sample = entry({ title: "Ask @someone about Derrida's Politics", tags: ["love", "practical politics", "posts"] });
+	const text = formatPost("https://a.test/x/", sample, true, new Map());
+	assert(text.startsWith("#ICYMI Ask @​someone"));
+	assert(text.endsWith("https://a.test/x/\n\n#Love #PracticalPolitics #Someone"), text);
+	const html = '<p>#ICYMI T</p><p><a href="https://a.test/x/"><span class="invisible">https://</span><span>a.test/x/</span></a></p>';
+	assert(linksIn(html).includes("https://a.test/x/"));
+	assert(linksIn('<a href="https://a.test/d&#39;amato/">x</a>').includes("https://a.test/d'amato/"));
+	const issue = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`https://a.test/n${i}/`, entry({ added: "2027-02-01", date: "2027-02-01" })]));
+	const times = plan(issue, [], fromCentral("2027-02-01", 4 * 60)).map((item) => item.at);
+	assert(times.length === 15 && times.every((at, i) => !i || at - times[i - 1] >= 60 * MINUTE), "new issue posts in a burst");
+	console.log("Posting checks passed.");
+}
+
+if (process.argv.includes("--test")) selfTest();
+else await main();

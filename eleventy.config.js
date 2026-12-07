@@ -144,6 +144,19 @@ export default async function (eleventyConfig) {
     })
   );
   eleventyConfig.addFilter('md', (value) => md.render(String(value || '')));
+  // Entries for /feed/water-main.xml: free posts and pages over 200 words, newest first.
+  eleventyConfig.addFilter('waterMain', (entries = {}) => {
+    const xmlSafe = (value) => String(value || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '');
+    return Object.entries(entries)
+      .filter(([, entry]) => entry.words > 200 && !entry.paid)
+      .map(([url, entry]) => ({
+        url,
+        title: xmlSafe(entry.title),
+        summary: xmlSafe(entry.summary),
+        updated: `${(entry.date.length === 10 ? entry.date : `${entry.date || entry.checked.slice(0, 4)}-01-01`).slice(0, 10)}T00:00:00Z`
+      }))
+      .sort((a, b) => b.updated.localeCompare(a.updated) || a.url.localeCompare(b.url));
+  });
   eleventyConfig.addFilter('markdownify', (value) => md.render(String(value || '')));
   eleventyConfig.addFilter('titleCaseTerm', titleCaseTerm);
   // Resolve a post's `author` key to its team profile, so bylines carry the person's real

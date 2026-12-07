@@ -17,6 +17,15 @@ To release a publication update:
 2. In this repository, run `git submodule update --remote vendor/knowledge-as-infrastructure` and commit the updated submodule pointer.
 3. Push the foundation branch, verify the Netlify deploy preview, and merge it.
 
+## Water Main feed and Mastodon bot
+
+`.github/workflows/water-main.yml` runs twice a day:
+
+1. `scripts/water-main-crawl.mjs` collects posts and pages from the Whitestone family of sites into `src/_data/watermain.json`, published as `/feed/water-main.xml`. Which sites and pages count is set in `SITES` at the top of the script.
+2. `scripts/water-main-post.mjs` queues the next week of posts for [@whitestone@beep.town](https://beep.town/@whitestone) in Mastodon's scheduled posts, starting 2027-01-01. Times, window and start date are constants at the top.
+
+It needs the repository secret `MASTODON_ACCESS_TOKEN` (scopes `read:statuses` and `write:statuses`). Run the workflow by hand with **dry_run** to preview without posting. The account is the record of what has gone out: deleting a bot post puts that item back in the queue.
+
 ### Project and Help
 
 Need help or have project ?? Contact Me

@@ -1,0 +1,66 @@
+name: Water Main
+
+# Refreshes /feed/water-main.xml and queues posts for @whitestone@beep.town a week ahead.
+# Posts publish from Mastodon's own schedule, so a late run here does not shift them.
+on:
+  schedule:
+    - cron: "17 5,17 * * *"
+      timezone: "America/Chicago"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print what would be queued; commit and post nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: water-main
+  cancel-in-progress: false
+
+jobs:
+  water-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install pdftotext
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Check the scripts
+        run: |
+          node scripts/water-main-crawl.mjs --test
+          node scripts/water-main-post.mjs --test
+
+      - name: Collect content
+        id: crawl
+        run: node scripts/water-main-crawl.mjs
+
+      # The commit triggers the site build that republishes water-main.xml.
+      - name: Save collected content
+        if: env.DRY_RUN != 'true'
+        run: |
+          git add src/_data/watermain.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "update: water main content"
+          git pull --rebase
+          git push
+
+      # Still queue from the saved data if collecting or pushing failed.
+      - name: Queue posts
+        if: ${{ !cancelled() && steps.crawl.outcome != 'skipped' }}
+        env:
+          MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+        run: node scripts/water-main-post.mjs $([ "$DRY_RUN" = "true" ] && echo --dry-run)
