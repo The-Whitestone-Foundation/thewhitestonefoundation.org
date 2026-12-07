@@ -79,6 +79,8 @@ head:
       content: "#caf0f8"
     - name: "color-scheme"
       content: "light"
+    - name: "fediverse:creator"
+      content: "@whitestone@beep.town"
 
 seo:
   preserveQueryParams: false
