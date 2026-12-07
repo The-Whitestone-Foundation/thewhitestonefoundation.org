@@ -218,6 +218,8 @@ async function main() {
 	const next = {};
 	const queue = [];
 	const slowQueue = [];
+	// Anything here fails the run, after the data is saved, so a lasting block cannot go unnoticed.
+	const refused = [];
 
 	for (const site of SITES) {
 		const found = new Set(site.pages.map((page) => `https://${site.host}${page}`));
@@ -227,6 +229,7 @@ async function main() {
 				for (const url of await readSource(`https://${site.host}${source}`)) if (wanted(site, url)) found.add(url);
 			} catch (error) {
 				complete = false;
+				refused.push(`${site.host}${source}`);
 				console.log(`::warning::${site.host}${source} failed: ${error.message}`);
 			}
 		}
@@ -255,6 +258,7 @@ async function main() {
 				next[url] = { ...entry, added: next[url]?.added ?? (backlog ? "" : today), checked: today };
 			} catch (error) {
 				failed += 1;
+				if (error.status === 401 || error.status === 403) refused.push(url);
 				console.log(`::warning::${url}: ${error.message}`);
 			}
 		}
@@ -268,6 +272,10 @@ async function main() {
 	const lines = Object.keys(next).sort().map((url) => `${JSON.stringify(url)}: ${JSON.stringify(next[url])}`);
 	fs.writeFileSync(DATA_FILE, `{\n${lines.join(",\n")}\n}\n`);
 	console.log(`${eligible} eligible of ${lines.length} collected; ${failed} pages failed (retried next run).`);
+	if (refused.length) {
+		console.log(`::error::Could not read ${refused.length} address(es), starting with ${refused.slice(0, 3).join(", ")}. New content there is being missed.`);
+		process.exitCode = 1;
+	}
 }
 
 function selfTest() {

@@ -47,8 +47,9 @@ jobs:
         run: node scripts/water-main-crawl.mjs
 
       # The commit triggers the site build that republishes water-main.xml.
+      # Runs even when a site refused the crawler, so everything else is still saved.
       - name: Save collected content
-        if: env.DRY_RUN != 'true'
+        if: ${{ !cancelled() && steps.crawl.outcome != 'skipped' && env.DRY_RUN != 'true' }}
         run: |
           git add src/_data/watermain.json
           git diff --cached --quiet && exit 0
