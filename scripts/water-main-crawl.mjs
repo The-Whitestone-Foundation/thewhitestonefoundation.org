@@ -11,6 +11,10 @@ const DATA_FILE = new URL("../src/_data/watermain.json", import.meta.url);
 const AGENT = "Mozilla/5.0 (compatible; WaterMain/1.0; +https://thewhitestonefoundation.org)";
 const MIN_WORDS = 200;
 const RECHECK_DAYS = 30;
+// Folder of sites built from GitHub (see water-main-build.sh); hosts without one are read live.
+const BUILDS = process.env.WATER_MAIN_BUILDS;
+// JCRT's PDFs are also kept in a public repository with the same paths.
+const PDF_MIRRORS = { "files.jcrt.org": "https://raw.githubusercontent.com/The-Whitestone-Foundation/jcrt-files/main" };
 
 // `articles` are path patterns for posts; `pages` are the standalone pages to include.
 // About, mission, author, bio, team and table-of-contents pages are deliberately left out.
@@ -78,7 +82,22 @@ async function blockDetails(response) {
 	return ` [${headers.join(" ")}] ${text}`;
 }
 
+// The file standing in for a URL when that host was built locally, otherwise null.
+function builtFile(url, builds = BUILDS) {
+	const { host, pathname } = new URL(url);
+	if (!builds || !fs.existsSync(path.join(builds, host))) return null;
+	const root = path.resolve(builds, host);
+	const file = path.join(root, decodeURIComponent(pathname), pathname.endsWith("/") ? "index.html" : "");
+	if (!file.startsWith(root + path.sep)) throw new Error(`${url} points outside the built site`);
+	return file;
+}
+
 async function get(url) {
+	const file = builtFile(url);
+	if (file) {
+		const type = file.endsWith(".html") ? "text/html" : "application/octet-stream";
+		return new Response(fs.readFileSync(file), { headers: { "content-type": type } });
+	}
 	for (let attempt = 0; ; attempt += 1) {
 		let wait = 2000 * 2 ** attempt;
 		try {
@@ -114,7 +133,10 @@ async function readSource(url, depth = 0) {
 	const found = links(xml);
 	if (!/<sitemapindex\b/.test(xml) || depth > 2) return found;
 	const nested = [];
-	for (const child of found) nested.push(...(await readSource(child, depth + 1)));
+	// Other hosts in an index (the files CDN) hold no pages and may refuse the crawler.
+	for (const child of found.filter((child) => new URL(child).host === new URL(url).host)) {
+		nested.push(...(await readSource(child, depth + 1)));
+	}
 	return nested;
 }
 
@@ -219,7 +241,11 @@ async function readPage(url) {
 	if (!/text\/html/i.test(response.headers.get("content-type") ?? "")) return null;
 	const { pdf, ...entry } = parsePage(await response.text());
 	// Journal articles often publish only an abstract page plus the PDF.
-	if (entry.words <= MIN_WORDS && pdf) entry.words = await pdfWords(new URL(pdf, url).href);
+	if (entry.words <= MIN_WORDS && pdf) {
+		const link = new URL(pdf, url);
+		const mirror = PDF_MIRRORS[link.host];
+		entry.words = await pdfWords(mirror ? `${mirror}${link.pathname}` : link.href);
+	}
 	return entry;
 }
 
@@ -318,6 +344,16 @@ async function selfTest() {
 	);
 	const blocked = new Response("<style>x{}</style><h1>Sorry, you have been blocked</h1>", { headers: { "cf-ray": "abc" } });
 	assert.equal(await blockDetails(blocked), " [cf-ray=abc] Sorry, you have been blocked");
+	const builds = fs.mkdtempSync(path.join(os.tmpdir(), "water-main-"));
+	try {
+		fs.mkdirSync(path.join(builds, "a.test"));
+		assert.equal(builtFile("https://a.test/x/", builds), path.join(builds, "a.test", "x", "index.html"));
+		assert.equal(builtFile("https://a.test/sitemap.xml", builds), path.join(builds, "a.test", "sitemap.xml"));
+		assert.equal(builtFile("https://b.test/x/", builds), null);
+		assert.throws(() => builtFile("https://a.test/%2e%2e%2fsecret", builds), /outside/);
+	} finally {
+		fs.rmSync(builds, { recursive: true, force: true });
+	}
 	console.log("Crawler checks passed.");
 }
 

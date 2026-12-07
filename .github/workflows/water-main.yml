@@ -27,7 +27,10 @@ jobs:
     env:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
     steps:
+      # The next steps build other repositories, so no push credential is left on disk.
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v5
         with:
@@ -42,14 +45,22 @@ jobs:
           node scripts/water-main-crawl.mjs --test
           node scripts/water-main-post.mjs --test
 
+      # Sitemaps, feeds and pages come from each site's repository, not the live site.
+      - name: Build the sites from GitHub
+        run: bash scripts/water-main-build.sh "$RUNNER_TEMP/builds"
+
       - name: Collect content
         id: crawl
+        env:
+          WATER_MAIN_BUILDS: ${{ runner.temp }}/builds
         run: node scripts/water-main-crawl.mjs
 
       # The commit triggers the site build that republishes water-main.xml.
       # Runs even when a site refused the crawler, so everything else is still saved.
       - name: Save collected content
         if: ${{ !cancelled() && steps.crawl.outcome != 'skipped' && env.DRY_RUN != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add src/_data/watermain.json
           git diff --cached --quiet && exit 0
@@ -57,7 +68,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "update: water main content"
           git pull --rebase
-          git push
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
 
       # Still queue from the saved data if collecting or pushing failed.
       - name: Queue posts
