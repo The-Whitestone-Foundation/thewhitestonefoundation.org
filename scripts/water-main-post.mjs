@@ -63,12 +63,14 @@ function isNew(entry, now) {
 
 // `queued` holds what is already published or scheduled: { url, at: Date, icymi }.
 function plan(entries, queued, now) {
+	// Each item's Central date is worked out once; formatting it repeatedly is slow.
+	const dayOf = (item) => (item.day ??= central(item.at).day);
 	const all = [...queued];
 	const added = [];
 	const earliest = now.getTime() + 10 * MINUTE; // A past time would publish immediately.
 	const today = central(now).day;
 	const days = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i)).filter((day) => day >= START);
-	const onDay = (day) => all.filter((item) => central(item.at).day === day);
+	const onDay = (day) => all.filter((item) => dayOf(item) === day);
 	const clear = (time, minutes) => all.every((item) => Math.abs(item.at - time) >= minutes * MINUTE);
 	const add = (url, at, icymi) => {
 		const item = { url, at, icymi };
@@ -98,7 +100,7 @@ function plan(entries, queued, now) {
 	const held = new Set(fresh);
 	for (const day of days) {
 		const year = day.slice(0, 4);
-		const done = new Set(all.filter((item) => central(item.at).day.startsWith(year)).map((item) => item.url));
+		const done = new Set(all.filter((item) => dayOf(item).startsWith(year)).map((item) => item.url));
 		const pool = urls
 			.filter((url) => !done.has(url) && !held.has(url))
 			.map((url) => [hash(`${year} ${url}`), url])
@@ -182,7 +184,13 @@ function linksIn(content) {
 
 async function api(path, options = {}) {
 	const response = await fetch(new URL(path, SERVER), { ...options, signal: AbortSignal.timeout(60_000) });
-	if (!response.ok) throw new Error(`${path} failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
+	if (!response.ok) {
+		const hint = response.status === 401 || response.status === 403
+			? " Check the MASTODON_ACCESS_TOKEN secret: it must be the access token (not the client key or secret) " +
+				`from a ${SERVER} application with read:statuses and write:statuses.`
+			: "";
+		throw new Error(`${path} failed (${response.status}): ${(await response.text()).slice(0, 300)}${hint}`);
+	}
 	return { data: await response.json(), link: response.headers.get("link") ?? "" };
 }
 

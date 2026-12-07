@@ -64,6 +64,20 @@ function decode(value) {
 const clean = (value) => decode(value ?? "").replace(/\s+/g, " ").trim();
 const countWords = (text) => text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 
+// Which layer refused: the headers and the start of the page identify Cloudflare, Netlify or a Worker.
+async function blockDetails(response) {
+	const headers = ["server", "cf-mitigated", "cf-ray", "x-block-reason", "x-nf-request-id"]
+		.filter((name) => response.headers.has(name))
+		.map((name) => `${name}=${response.headers.get(name)}`);
+	const text = (await response.text().catch(() => ""))
+		.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")
+		.replace(/<[^>]+>/g, " ")
+		.replace(/\s+/g, " ")
+		.trim()
+		.slice(0, 160);
+	return ` [${headers.join(" ")}] ${text}`;
+}
+
 async function get(url) {
 	for (let attempt = 0; ; attempt += 1) {
 		let wait = 2000 * 2 ** attempt;
@@ -71,7 +85,8 @@ async function get(url) {
 			const response = await fetch(url, { headers: { "user-agent": AGENT }, signal: AbortSignal.timeout(60_000) });
 			if (response.ok) return response;
 			if (response.status === 429) wait = Math.min(Number(response.headers.get("retry-after")) || 30, 120) * 1000;
-			throw Object.assign(new Error(`${url} returned ${response.status}`), { status: response.status });
+			const why = response.status === 403 ? await blockDetails(response) : "";
+			throw Object.assign(new Error(`${url} returned ${response.status}${why}`), { status: response.status });
 		} catch (error) {
 			if (attempt >= (error.status === 429 ? 4 : 2) || (error.status && error.status < 500 && error.status !== 429)) throw error;
 			await sleep(wait);
@@ -278,7 +293,7 @@ async function main() {
 	}
 }
 
-function selfTest() {
+async function selfTest() {
 	const jcrt = SITES.find((site) => site.host === "jcrt.org");
 	for (const good of ["/archives/17.2/alvis/", "/religioustheory/posts/a/", "/blog/x/", "/peer-review/"]) {
 		assert(wanted(jcrt, `https://jcrt.org${good}`), good);
@@ -301,8 +316,10 @@ function selfTest() {
 		[page.title, page.date, page.tags, page.paid, page.words, page.pdf],
 		["A & B", "2018", ["love", "politics"], true, 3, "https://a.test/x.pdf"],
 	);
+	const blocked = new Response("<style>x{}</style><h1>Sorry, you have been blocked</h1>", { headers: { "cf-ray": "abc" } });
+	assert.equal(await blockDetails(blocked), " [cf-ray=abc] Sorry, you have been blocked");
 	console.log("Crawler checks passed.");
 }
 
-if (process.argv.includes("--test")) selfTest();
+if (process.argv.includes("--test")) await selfTest();
 else await main();
