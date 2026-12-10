@@ -5,12 +5,11 @@ eleventyExcludeFromCollections: true
 ---
 {%- set works = [] -%}
 {%- for node in schema["@graph"] -%}
-  {%- if node["@id"] == "https://thewhitestonefoundation.org/#publisher" -%}
-    {%- for pub in node.publishes -%}
-      {%- if pub["@type"] == "ScholarlyArticle" -%}
-        {%- set works = (works.push(pub), works) -%}
-      {%- endif -%}
-    {%- endfor -%}
+  {%- if node["@type"] == "Person" and (node["@id"].indexOf("adam-dj-brett") > -1 or node["@id"].indexOf("carl-raschke") > -1) -%}
+    {%- set works = (works.push(node), works) -%}
+  {%- endif -%}
+  {%- if node["@type"] == "ScholarlyArticle" -%}
+    {%- set works = (works.push(node), works) -%}
   {%- endif -%}
 {%- endfor -%}
 {{ { "@context": "https://schema.org", "@graph": works } | dump(2) | safe }}

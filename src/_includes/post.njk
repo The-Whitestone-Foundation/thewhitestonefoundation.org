@@ -8,16 +8,17 @@
 {% if authorProfile %}
   {% set authorProfileUrl = authorProfile.page.url | absUrl %}
   {# Matches the Person nodes already declared in _data/schema.json. #}
-  {% set authorNode = { "@type": "Person", "name": authorName, "@id": authorProfileUrl ~ "#person", "url": authorProfileUrl } %}
+  {% set authorNode = { "@type": "Person", "name": authorName, "@id": authorProfileUrl ~ "#person", "url": authorProfile.data.website or authorProfileUrl } %}
 {% else %}
-  {% set authorNode = { "@type": "Person", "name": authorName } %}
+  {# Authors without a team profile are the foundation itself, not a person. #}
+  {% set authorNode = { "@type": "Organization", "name": authorName, "url": metadata.url } %}
 {% endif %}
 {% set blogPosting = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
   "headline": title,
-  "description": description or "",
-  "image": (image or metadata.image) | absUrl,
+  "description": description or (content | truncate(155)),
+  "image": (image or "/images/w.webp") | absUrl,
   "datePublished": date | isoDate,
   "dateModified": (updated or date) | isoDate,
   "author": authorNode,
