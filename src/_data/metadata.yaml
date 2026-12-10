@@ -94,6 +94,22 @@ seo:
   twitter:
     card: "summary_large_image"
 
+# rel="me" identities: emitted as <link rel="me"> in head.njk on every page.
+# Keep in sync with sameAs in _data/schema.json.
+identities:
+  - label: "Mastodon"
+    url: "https://beep.town/@whitestone"
+  - label: "Bluesky"
+    url: "https://bsky.app/profile/thewhitestonefoundation.org"
+  - label: "omg.lol"
+    url: "https://whitestone.omg.lol/"
+  - label: "WordWrap"
+    url: "https://whitestone.wordwrap.lol/"
+  - label: "Weblog"
+    url: "https://whitestone.weblog.lol/"
+  - label: "Status"
+    url: "https://whitestone.status.lol/"
+
 formspree_id: "your-form-id"
 author:
   name: "The Whitestone Foundation"

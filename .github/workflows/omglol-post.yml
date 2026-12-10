@@ -1,0 +1,57 @@
+name: Whitestone Posts
+
+# Posts queued and new writing to status.lol, WordWrap, the omg.lol weblog and Bluesky (thewhitestonefoundation.org).
+on:
+  schedule:
+    - cron: "23 6-22/2 * * *"
+      timezone: "America/Chicago"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print what would post; post nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: omglol-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - run: node scripts/omglol-post.mjs --test
+
+      - name: Post due entries
+        env:
+          OMGLOL_ADDRESS: whitestone
+          OMGLOL_API_KEY: ${{ secrets.OMG_API_KEY }}
+          WORDWRAP_API_KEY: ${{ secrets.WHITESTONE_WORDWRAP_API_KEY }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.WHITESTONE_BSKY_API_KEY }}
+        run: node scripts/omglol-post.mjs $([ "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" = "true" ] && echo --dry-run)
+
+      # Commit even after a partial failure, so what did go out is never posted twice.
+      - name: Save posted state
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f scripts/omglol-posted.json ] || exit 0
+          git add scripts/omglol-posted.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "update: omg.lol posted state"
+          git pull --rebase
+          git push

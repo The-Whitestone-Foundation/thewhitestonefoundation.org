@@ -1,0 +1,29 @@
+/* Whitestone WordWrap theme: paste into wordwrap.lol/_/settings > Custom CSS.
+   Pair with Layout "Letter", Colors "Default", Font "Serif". Palette mirrors src/static/assets/css/index.css. */
+:root {
+  color-scheme: light;
+  --canvas: #caf0f8; --ink: #03045e; --olive: #023e8a; --earth: #0077b6; --muted: #ade8f4;
+  --line: rgb(2 62 138 / 0.18);
+  --font-heading: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
+  --font-body: system-ui, sans-serif;
+  --bg-color: var(--canvas); --text-color: var(--ink); --accent-color: var(--earth);
+}
+body { background: var(--canvas); color: var(--ink); font-family: var(--font-body); line-height: 1.65; }
+a { color: var(--earth); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a:hover { color: var(--ink); }
+
+#site-header { border-bottom: 1px solid var(--line); padding-bottom: 1rem; margin-bottom: 2rem; }
+#site-title { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 600; }
+#site-title a { color: var(--ink); text-decoration: none; }
+
+#bio { border-left: 3px solid var(--earth); padding-left: 1rem; color: var(--olive); }
+.bio-text, .entry-text { font-family: var(--font-heading); }
+
+.entry { background: rgb(255 255 255 / 0.55); border: 1px solid var(--line); padding: 1.25rem 1.5rem; margin-block: 1.5rem; }
+.entry-date { font-family: var(--font-body); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; margin: 0 0 0.75rem; }
+.entry-date a { color: var(--earth); text-decoration: none; }
+
+#site-footer { background: var(--ink); color: var(--canvas); margin-top: 3rem; padding: 1.5rem; }
+#site-footer a { color: var(--canvas); }
+#site-nav a { font-size: 0.85rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+body { padding-top: 0; }

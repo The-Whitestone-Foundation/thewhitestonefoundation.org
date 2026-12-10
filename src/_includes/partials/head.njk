@@ -29,6 +29,9 @@
   <link rel="{{ item.rel }}" href="{{ item.href }}">
   {% endif %}
   {% endfor %}
+  {% for identity in metadata.identities %}
+  <link rel="me" href="{{ identity.url }}">
+  {% endfor %}
   {% for item in metadata.head.meta %}
   <meta name="{{ item.name }}" content="{{ item.content }}">
   {% endfor %}

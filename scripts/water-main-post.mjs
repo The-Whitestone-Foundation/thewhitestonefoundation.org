@@ -15,6 +15,8 @@ const DAYS_AHEAD = 7;
 const DAILY_MAX = 25; // Mastodon's limit on scheduled statuses per day.
 const NEW_DAYS = 30;
 const DATA_FILE = new URL("../src/_data/watermain.json", import.meta.url);
+// Hand-written posts ({ at, url, text }), scheduled once they fall inside the week ahead.
+const QUEUE_FILE = new URL("./social-queue.json", import.meta.url);
 
 const DAY = 86_400_000;
 const MINUTE = 60_000;
@@ -208,9 +210,12 @@ async function pages(first, headers, enough = () => false) {
 
 async function readQueue(entries, token, now) {
 	const known = new Map(Object.keys(entries).map((url) => [normal(url), url]));
+	const links = new Set();
 	const headers = token ? { authorization: `Bearer ${token}` } : {};
 	const toItems = (content, date) => {
-		const url = linksIn(content).map((link) => known.get(link)).find(Boolean);
+		const found = linksIn(content);
+		for (const link of found) links.add(link);
+		const url = found.map((link) => known.get(link)).find(Boolean);
 		const icymi = content.replace(/<[^>]+>/g, "").startsWith("#ICYMI");
 		return url ? [{ url, at: new Date(date), icymi }] : [];
 	};
@@ -224,10 +229,19 @@ async function readQueue(entries, token, now) {
 		headers,
 		(last) => Date.parse(last.created_at) < since,
 	);
-	return [
+	const items = [
 		...published.filter((s) => Date.parse(s.created_at) >= since).flatMap((s) => toItems(s.content, s.created_at)),
 		...scheduled.flatMap((s) => toItems(s.params.text, s.scheduled_at)),
 	];
+	return Object.assign(items, { links });
+}
+
+// Hand-written posts due within the week ahead whose link is not already posted or scheduled.
+function dueHandwritten(queue, links, now) {
+	const earliest = now.getTime() + 10 * MINUTE;
+	return queue
+		.map((item) => ({ ...item, at: new Date(item.at) }))
+		.filter((item) => item.at >= earliest && item.at - now <= DAYS_AHEAD * DAY && !links.has(normal(item.url)));
 }
 
 async function main() {
@@ -245,10 +259,16 @@ async function main() {
 	const queued = await readQueue(entries, token, now);
 	const additions = plan(entries, queued, now);
 	const counts = tagCounts(entries);
+	const queue = fs.existsSync(QUEUE_FILE) ? JSON.parse(fs.readFileSync(QUEUE_FILE, "utf8")) : [];
+	const handwritten = dueHandwritten(queue, queued.links, now);
+	console.log(`${handwritten.length} hand-written to schedule.`);
 	console.log(`${total} eligible, ${queued.length} already posted or scheduled, ${additions.length} to schedule.`);
 
-	for (const { url, at, icymi } of additions) {
-		const text = formatPost(url, entries[url], icymi, counts);
+	const posts = [
+		...handwritten,
+		...additions.map(({ url, at, icymi }) => ({ url, at, text: formatPost(url, entries[url], icymi, counts) })),
+	];
+	for (const { url, at, text } of posts) {
 		const when = at.toLocaleString("en-US", { timeZone: ZONE, dateStyle: "medium", timeStyle: "short" });
 		console.log(`\n[${when} Central]\n${text}`);
 		if (dryRun) continue;
@@ -264,7 +284,7 @@ async function main() {
 	}
 
 	const today = central(now).day;
-	const upcoming = [...queued, ...additions].filter((item) => item.at > now).length;
+	const upcoming = [...queued, ...posts].filter((item) => item.at > now).length;
 	if (!upcoming && addDays(today, DAYS_AHEAD) >= START) throw new Error("Nothing is scheduled for the coming week.");
 }
 
@@ -320,6 +340,16 @@ function selfTest() {
 	const issue = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`https://a.test/n${i}/`, entry({ added: "2027-02-01", date: "2027-02-01" })]));
 	const times = plan(issue, [], fromCentral("2027-02-01", 4 * 60)).map((item) => item.at);
 	assert(times.length === 15 && times.every((at, i) => !i || at - times[i - 1] >= 60 * MINUTE), "new issue posts in a burst");
+	const queue = fs.existsSync(QUEUE_FILE) ? JSON.parse(fs.readFileSync(QUEUE_FILE, "utf8")) : [];
+	for (const item of queue) {
+		assert(!Number.isNaN(Date.parse(item.at)) && item.text.includes(item.url) && !/@\w/.test(item.text), item.url);
+		assert(item.text.length <= 500, `Hand-written post too long: ${item.url}`);
+	}
+	const hand = [{ at: "2027-01-05T10:03:00-06:00", url: "https://doi.org/10.1/x", text: "x https://doi.org/10.1/x" }];
+	assert.equal(dueHandwritten(hand, new Set(), new Date("2027-01-01T12:00:00Z")).length, 1);
+	assert.equal(dueHandwritten(hand, new Set(), new Date("2026-12-20T12:00:00Z")).length, 0, "more than a week ahead");
+	assert.equal(dueHandwritten(hand, new Set(["https://doi.org/10.1/x"]), new Date("2027-01-01T12:00:00Z")).length, 0, "already scheduled");
+	assert.equal(dueHandwritten(hand, new Set(), new Date("2027-01-06T12:00:00Z")).length, 0, "in the past");
 	console.log("Posting checks passed.");
 }
 

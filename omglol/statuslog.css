@@ -1,0 +1,15 @@
+/* Whitestone status.lol: home.omg.lol/address/whitestone/statuslog > Edit your bio and page style. */
+:root {
+  --canvas: #caf0f8; --ink: #03045e; --olive: #023e8a; --earth: #0077b6;
+  --line: rgb(2 62 138 / 0.18);
+  --font-heading: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
+}
+body { background: var(--canvas) !important; color: var(--ink); font-family: system-ui, sans-serif; }
+#bio { background: var(--ink) !important; color: var(--canvas) !important; border-radius: 0; box-shadow: none; }
+#bio h1 { font-family: var(--font-heading); }
+#bio a { color: var(--canvas); }
+a.card { background: rgb(255 255 255 / 0.6) !important; color: var(--ink) !important; border: 1px solid var(--line); border-radius: 0 !important; }
+a.card:hover { border-color: var(--earth); }
+a.card .when { color: var(--earth) !important; letter-spacing: 0.05em; }
+.button { background: var(--earth) !important; border-radius: 0; }
+.footer, .footer a { color: var(--olive) !important; }
