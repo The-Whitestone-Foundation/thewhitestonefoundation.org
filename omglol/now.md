@@ -20,4 +20,5 @@
 - 🏛️ [thewhitestonefoundation.org](https://thewhitestonefoundation.org)
 - 📓 [Journal](https://whitestone.wordwrap.lol) · ✍️ [Weblog](https://whitestone.weblog.lol) · 💬 [Status](https://whitestone.status.lol)
 - <a rel="me" href="https://beep.town/@whitestone">🐘 Mastodon</a> · <a rel="me" href="https://bsky.app/profile/thewhitestonefoundation.org">🦋 Bluesky</a>
+- 🖼️ [Pictures](https://whitestone.some.pics)
 - 💙 [Support our mission](https://givebutter.com/whitestone)

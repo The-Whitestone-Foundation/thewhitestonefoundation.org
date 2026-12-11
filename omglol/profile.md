@@ -14,6 +14,7 @@ The Whitestone Foundation stands as a cornerstone for intellectual engagement, b
 - [📓 Our journal on WordWrap](https://whitestone.wordwrap.lol)
 - [✍️ Weblog](https://whitestone.weblog.lol)
 - [💬 Status updates](https://whitestone.status.lol)
+- [🖼️ Pictures](https://whitestone.some.pics)
 - [🐘 Mastodon: @whitestone@beep.town](https://beep.town/@whitestone)
 - [🦋 Bluesky: @thewhitestonefoundation.org](https://bsky.app/profile/thewhitestonefoundation.org)
 - [📚 Journal for Cultural and Religious Theory](https://jcrt.org)

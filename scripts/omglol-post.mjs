@@ -1,4 +1,4 @@
-// Posts due entries from scripts/omglol-queue.json (status.lol, WordWrap) and the Bluesky text of
+// Posts due entries from scripts/omglol-queue.json (some.pics, status.lol, weblog.lol, WordWrap) and the Bluesky text of
 // scripts/social-queue.json for Whitestone, then the newest piece of new writing found by water-main (one per run, so a new issue
 // spreads over the day). scripts/omglol-posted.json records what went out, so nothing posts twice.
 // Usage: node scripts/omglol-post.mjs [--dry-run | --test]
@@ -60,6 +60,13 @@ function facets(text) {
 	];
 }
 
+// The some.pics upload, as Markdown after the entry's first heading (or at the top when it has none).
+function withPicture(entry, text, posted) {
+	if (!posted.somepics) return text;
+	const picture = `![${entry.alt.replace(/[[\]]/g, "")}](${posted.somepics})`;
+	return /^# .*$/m.test(text) ? text.replace(/^# .*$/m, (h1) => `${h1}\n\n${picture}`) : `${picture}\n\n${text}`;
+}
+
 let session;
 async function postBluesky(text) {
 	session ??= await post("https://bsky.social/xrpc/com.atproto.server.createSession", null,
@@ -86,6 +93,12 @@ async function post(url, key, payload, what) {
 // skip_mastodon_post / mastodon:false: @whitestone@beep.town gets its own posts from water-main.
 const services = {
 	bluesky: [BLUESKY_APP_PASSWORD, (entry) => postBluesky(entry.bluesky)],
+	// Before weblog and WordWrap, which embed the uploaded picture.
+	somepics: [
+		OMGLOL_API_KEY,
+		async (entry) => (await post(`https://api.omg.lol/address/${OMGLOL_ADDRESS}/pics/upload`, OMGLOL_API_KEY,
+			{ pic: fs.readFileSync(new URL(`../${entry.image}`, import.meta.url)).toString("base64"), description: entry.somepics, alt_text: entry.alt }, "some.pics")).url,
+	],
 	statuslog: [
 		OMGLOL_API_KEY,
 		async (entry) => (await post(`https://api.omg.lol/address/${OMGLOL_ADDRESS}/statuses/`, OMGLOL_API_KEY,
@@ -93,16 +106,16 @@ const services = {
 	],
 	weblog: [
 		OMGLOL_API_KEY,
-		async (entry) => {
+		async (entry, posted) => {
 			const slug = entry.weblog.match(/^Slug:\s*(\S+)/m)?.[1] ?? entry.id;
-			const response = await post(`https://api.omg.lol/address/${OMGLOL_ADDRESS}/weblog/entry/${slug}`, OMGLOL_API_KEY, entry.weblog, "weblog");
+			const response = await post(`https://api.omg.lol/address/${OMGLOL_ADDRESS}/weblog/entry/${slug}`, OMGLOL_API_KEY, withPicture(entry, entry.weblog, posted), "weblog");
 			return response.entry?.location ? `https://${OMGLOL_ADDRESS}.weblog.lol${response.entry.location}` : slug;
 		},
 	],
 	wordwrap: [
 		WORDWRAP_API_KEY,
-		async (entry) => (await post(`https://wordwrap.lol/_/api/address/${OMGLOL_ADDRESS}/entries`, WORDWRAP_API_KEY,
-			{ text: entry.wordwrap, published: true, mastodon: false }, "WordWrap")).entry.url,
+		async (entry, posted) => (await post(`https://wordwrap.lol/_/api/address/${OMGLOL_ADDRESS}/entries`, WORDWRAP_API_KEY,
+			{ text: withPicture(entry, entry.wordwrap, posted), published: true, mastodon: false }, "WordWrap")).entry.url,
 	],
 };
 
@@ -130,7 +143,7 @@ async function main() {
 				continue;
 			}
 			try {
-				state[entry.id][name] = await send(entry);
+				state[entry.id][name] = await send(entry, state[entry.id]);
 				console.log(`Posted ${entry.id} to ${name}: ${state[entry.id][name]}`);
 				fs.writeFileSync(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`);
 			} catch (error) {
@@ -146,6 +159,7 @@ function selfTest() {
 	for (const entry of readJson(QUEUE_FILE, [])) {
 		assert(entry.id && !Number.isNaN(Date.parse(entry.at)), JSON.stringify(entry));
 		assert(entry.statuslog || entry.wordwrap, `${entry.id} has no text`);
+		if (entry.somepics) assert(entry.alt && fs.existsSync(new URL(`../${entry.image}`, import.meta.url)), `${entry.id}: some.pics needs image and alt`);
 	}
 	for (const { url, bluesky } of readJson(SOCIAL_QUEUE_FILE, [])) {
 		if (bluesky) assert(graphemes(bluesky) <= 300 && bluesky.includes(url), url);
@@ -171,6 +185,10 @@ function selfTest() {
 	assert.equal(next.statuslog, "New: New one https://a.test/new/");
 	assert.equal(next.wordwrap, "New one\n\nWhy.\n\nhttps://a.test/new/");
 	assert.equal(nextNew(entries, { "https://a.test/newer/": { statuslog: "x" }, "https://a.test/new/": { wordwrap: "y" } }, now), undefined);
+	const pic = { alt: "A [card]", somepics: "x" };
+	assert.equal(withPicture(pic, "Date: x\n\n# T\n\nBody", { somepics: "https://p.test/1.jpg" }), "Date: x\n\n# T\n\n![A card](https://p.test/1.jpg)\n\nBody");
+	assert.equal(withPicture(pic, "Body", { somepics: "https://p.test/1.jpg" }), "![A card](https://p.test/1.jpg)\n\nBody");
+	assert.equal(withPicture(pic, "Body", {}), "Body");
 	console.log("omg.lol posting checks passed.");
 }
 
