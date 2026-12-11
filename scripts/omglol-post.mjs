@@ -67,11 +67,17 @@ function withPicture(entry, text, posted) {
 	return /^# .*$/m.test(text) ? text.replace(/^# .*$/m, (h1) => `${h1}\n\n${picture}`) : `${picture}\n\n${text}`;
 }
 
+// An entry with "bluesky_image": true attaches its card (1080x1350 JPEG) to the Bluesky post.
 let session;
-async function postBluesky(text) {
+async function postBluesky({ bluesky: text, bluesky_image, image, alt }) {
 	session ??= await post("https://bsky.social/xrpc/com.atproto.server.createSession", null,
 		{ identifier: BLUESKY_HANDLE, password: BLUESKY_APP_PASSWORD }, "Bluesky sign-in");
 	const record = { $type: "app.bsky.feed.post", text, facets: facets(text), langs: ["en"], createdAt: new Date().toISOString() };
+	if (bluesky_image) {
+		const { blob } = await post("https://bsky.social/xrpc/com.atproto.repo.uploadBlob", session.accessJwt,
+			fs.readFileSync(new URL(`../${image}`, import.meta.url)), "Bluesky image upload");
+		record.embed = { $type: "app.bsky.embed.images", images: [{ alt, image: blob, aspectRatio: { width: 4, height: 5 } }] };
+	}
 	const { uri } = await post("https://bsky.social/xrpc/com.atproto.repo.createRecord", session.accessJwt,
 		{ repo: session.did, collection: "app.bsky.feed.post", record }, "Bluesky");
 	return `https://bsky.app/profile/${BLUESKY_HANDLE}/post/${uri.split("/").pop()}`;
@@ -79,10 +85,12 @@ async function postBluesky(text) {
 
 async function post(url, key, payload, what) {
 	const raw = typeof payload === "string"; // the weblog API takes the entry's Markdown source as is
+	const jpeg = Buffer.isBuffer(payload);
+	const type = jpeg ? "image/jpeg" : raw ? "text/plain; charset=utf-8" : "application/json";
 	const response = await fetch(url, {
 		method: "POST",
-		headers: { ...(key && { authorization: `Bearer ${key}` }), "content-type": raw ? "text/plain; charset=utf-8" : "application/json" },
-		body: raw ? payload : JSON.stringify(payload),
+		headers: { ...(key && { authorization: `Bearer ${key}` }), "content-type": type },
+		body: raw || jpeg ? payload : JSON.stringify(payload),
 		signal: AbortSignal.timeout(60_000),
 	});
 	const body = await response.json().catch(() => null);
@@ -92,7 +100,7 @@ async function post(url, key, payload, what) {
 
 // skip_mastodon_post / mastodon:false: @whitestone@beep.town gets its own posts from water-main.
 const services = {
-	bluesky: [BLUESKY_APP_PASSWORD, (entry) => postBluesky(entry.bluesky)],
+	bluesky: [BLUESKY_APP_PASSWORD, (entry) => postBluesky(entry)],
 	// Before weblog and WordWrap, which embed the uploaded picture.
 	somepics: [
 		OMGLOL_API_KEY,
@@ -159,6 +167,7 @@ function selfTest() {
 	for (const entry of readJson(QUEUE_FILE, [])) {
 		assert(entry.id && !Number.isNaN(Date.parse(entry.at)), JSON.stringify(entry));
 		assert(entry.statuslog || entry.wordwrap, `${entry.id} has no text`);
+		if (entry.bluesky_image) assert(entry.bluesky && entry.alt && fs.statSync(new URL(`../${entry.image}`, import.meta.url)).size < 1_000_000, `${entry.id}: Bluesky image needs text, alt and a file under 1 MB`);
 		if (entry.somepics) assert(entry.alt && fs.existsSync(new URL(`../${entry.image}`, import.meta.url)), `${entry.id}: some.pics needs image and alt`);
 	}
 	for (const { url, bluesky } of readJson(SOCIAL_QUEUE_FILE, [])) {
