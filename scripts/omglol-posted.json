@@ -26,5 +26,12 @@
   },
   "jcrt-25.3-zajkovska": {
     "somepics": "https://cdn.some.pics/whitestone/6b1c1e13b0da1.jpg"
+  },
+  "whitestone-year-end-2026": {
+    "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4hhu2tyoq2t",
+    "somepics": "https://cdn.some.pics/whitestone/6b1d03551122e.jpg",
+    "statuslog": "https://status.lol/whitestone/6b1d035a3e8bf",
+    "weblog": "https://whitestone.weblog.lol/2026/12/keep-jcrt-open-year-end-2026",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-12_021835"
   }
 }
