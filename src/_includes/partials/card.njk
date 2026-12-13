@@ -1,14 +1,14 @@
 {% macro article(item, metadata) %}
-  <article class="article-card">
-    <a href="{{ item.url }}">
+  <article class="article-card h-entry">
+    <a class="u-url" href="{{ item.url }}">
       <div class="article-card__image">
         <img src="{{ item.data.image or metadata.image }}" alt="{{ item.data.title }}" loading="lazy">
       </div>
       <p class="card-meta">
-        {{ item.data.categories[0] if item.data.categories else metadata.labels.general }} &bull; {{ item.date | readableDate }}
+        {{ item.data.categories[0] if item.data.categories else metadata.labels.general }} &bull; <time class="dt-published" datetime="{{ item.date | isoDate }}">{{ item.date | readableDate }}</time>
       </p>
-      <h2>{{ item.data.title }}</h2>
-      <p>{{ item.data.description or item.content | stripHtml | truncate(150) }}</p>
+      <h2 class="p-name">{{ item.data.title }}</h2>
+      <p class="p-summary">{{ item.data.description or item.content | stripHtml | truncate(150) }}</p>
     </a>
   </article>
 {% endmacro %}

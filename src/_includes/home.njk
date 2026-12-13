@@ -4,11 +4,13 @@
 
 {% block content %}
   <div class="h-card visually-hidden">
-    <a class="u-url" href="{{ metadata.url }}">{{ metadata.site_title }}</a>
+    <a class="u-url u-uid" href="{{ { page: page, metadata: metadata } | canonicalUrl }}">{{ metadata.site_title }}</a>
     <img class="u-logo u-photo" src="{{ metadata.image | absUrl }}" alt="{{ metadata.image_alt }}" width="725" height="725">
     <p class="p-name">{{ metadata.site_title }}</p>
     <p class="p-note">{{ metadata.description }}</p>
     <a class="u-email" href="mailto:{{ metadata.contact }}">{{ metadata.contact }}</a>
+    {% for identity in metadata.identities %}<a class="u-url" rel="me" href="{{ identity.url }}">{{ identity.label }}</a>
+    {% endfor %}
   </div>
   {% include "sections/hero.njk" %}
   {% include "sections/mission.njk" %}

@@ -9,9 +9,9 @@
       <img class="u-photo" src="{{ photo or metadata.image }}" alt="{{ name }}" loading="lazy">
     </div>
     <div>
-      <p class="eyebrow p-role">{{ role }}</p>
+      <p class="eyebrow p-job-title">{{ role }}</p>
       <h1 class="p-name">{{ name }}</h1>
-      <a class="u-url visually-hidden" href="{{ page.url | absUrl }}">{{ name }}</a>
+      <a class="u-url u-uid visually-hidden" href="{{ page.url | absUrl }}">{{ name }}</a>
       {% if email or orcid %}
         <div class="team-profile__contacts" aria-label="{{ name }} contact links">
           {% if email %}

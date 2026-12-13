@@ -4,7 +4,7 @@
 {% block content %}
 {% set postUrl = page.url | absUrl %}
 {% set authorProfile = collections.teamProfiles | teamProfile(author) %}
-{% set authorName = authorProfile.data.name if authorProfile else (author | titleCaseTerm) %}
+{% set authorName = authorProfile.data.name if authorProfile else ((author | titleCaseTerm) if author else metadata.author.name) %}
 {% if authorProfile %}
   {% set authorProfileUrl = authorProfile.page.url | absUrl %}
   {# Matches the Person nodes already declared in _data/schema.json. #}
@@ -33,18 +33,18 @@
   <header class="page-header">
     <p class="eyebrow">
       {% if categories and categories.length %}<span class="p-category">{{ categories[0] }}</span>{% else %}{{ metadata.labels.news }}{% endif %}
-      {% if date %} {{ metadata.symbols.separator }} <time class="dt-published" datetime="{{ date | htmlDateString }}">{{ date | readableDate }}</time>{% endif %}
+      {% if date %} {{ metadata.symbols.separator }} <time class="dt-published" datetime="{{ date | isoDate }}">{{ date | readableDate }}</time>{% endif %}
     </p>
     <h1 class="p-name">{{ title }}</h1>
     <a class="u-url visually-hidden" href="{{ page.url | absUrl }}">{{ title }}</a>
-    {% if description %}<p class="p-summary">{{ description }}</p>{% endif %}
+    {% if updated %}<time class="dt-updated visually-hidden" datetime="{{ updated | isoDate }}">{{ updated | readableDate }}</time>{% endif %}
+    <p class="p-summary{% if not description %} visually-hidden{% endif %}">{{ description or (content | truncate(155)) }}</p>
     <div class="post-meta post-meta--full" aria-label="Post metadata">
-      {% if author %}
-        <span>By
-          {% if authorProfile %}<a class="p-author h-card u-url" href="{{ authorProfile.page.url }}">{{ authorName }}</a>
-          {% else %}<span class="p-author h-card">{{ authorName }}</span>{% endif %}
-        </span>
-      {% endif %}
+      <span{% if not author %} class="visually-hidden"{% endif %}>By
+        {% if authorProfile %}<a class="p-author h-card" href="{{ authorProfile.page.url }}"><span class="p-name">{{ authorName }}</span><img class="u-photo" hidden src="{{ authorProfile.data.photo or metadata.image }}" alt=""></a>
+        {% else %}<span class="p-author h-card"><span class="p-name">{{ authorName }}</span><a class="u-url" hidden href="{{ '/' | absUrl }}">{{ authorName }}</a><img class="u-photo" hidden src="{{ metadata.image | absUrl }}" alt=""></span>{% endif %}
+      </span>
+      {% for tag in tags %}{% if tag != "posts" %}<span class="p-category visually-hidden">{{ tag }}</span>{% endif %}{% endfor %}
       {% if categories and categories.length %}
         {% for category in categories %}
           <span class="p-category">{{ category | titleCaseTerm }}</span>

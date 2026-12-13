@@ -10,21 +10,22 @@
       <a href="{{ metadata.routes.news }}" class="text-link">{{ newsSection.buttonText }} <span aria-hidden="true">{{ metadata.symbols.forward }}</span></a>
     </div>
 
-    <div class="news-grid">
+    <div class="news-grid h-feed">
+      <span class="p-name" hidden>{{ newsSection.title }} {{ newsSection.titleSpan }}</span>
       {% set latestPosts = collections.posts | reverse %}
       {% for item in latestPosts %}
         {% if loop.index <= 2 %}
-        <article class="news-card reveal">
-          <a href="{{ item.url }}">
+        <article class="news-card reveal h-entry">
+          <a class="u-url" href="{{ item.url }}">
             <div class="news-card__image">
               <img src="{{ item.data.image or images.symposium }}" alt="{{ item.data.title }}" loading="lazy">
             </div>
             <div class="post-meta">
               <span>{% if item.data.categories and item.data.categories.length %}{{ item.data.categories[0] }}{% else %}{{ metadata.labels.news }}{% endif %}</span>
-              <time>{{ item.date | readableDate }}</time>
+              <time class="dt-published" datetime="{{ item.date | isoDate }}">{{ item.date | readableDate }}</time>
             </div>
-            <h3>{{ item.data.title }}</h3>
-            <p>{{ item.data.description or item.content | stripHtml | truncate(170) }}</p>
+            <h3 class="p-name">{{ item.data.title }}</h3>
+            <p class="p-summary">{{ item.data.description or item.content | stripHtml | truncate(170) }}</p>
             <span class="text-link">{{ metadata.labels.read_more }} <span aria-hidden="true">{{ metadata.symbols.forward }}</span></span>
           </a>
         </article>
