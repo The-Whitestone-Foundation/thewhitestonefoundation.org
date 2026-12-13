@@ -5,7 +5,8 @@
 {% block content %}
   <div class="h-card visually-hidden">
     <a class="u-url u-uid" href="{{ { page: page, metadata: metadata } | canonicalUrl }}">{{ metadata.site_title }}</a>
-    <img class="u-logo u-photo" src="{{ metadata.image | absUrl }}" alt="{{ metadata.image_alt }}" width="725" height="725">
+    <data class="u-logo" value="{{ metadata.image | absUrl }}"></data>
+    <img class="u-photo" src="{{ metadata.image | absUrl }}" alt="{{ metadata.image_alt }}" width="725" height="725">
     <p class="p-name">{{ metadata.site_title }}</p>
     <p class="p-note">{{ metadata.description }}</p>
     <a class="u-email" href="mailto:{{ metadata.contact }}">{{ metadata.contact }}</a>
