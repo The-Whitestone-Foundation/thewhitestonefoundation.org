@@ -7,7 +7,9 @@
     "somepics": "https://cdn.some.pics/whitestone/6b1c1edfcd0dd.jpg"
   },
   "jcrt-25.3-caivano": {
-    "somepics": "https://cdn.some.pics/whitestone/6b1c1ec329381.jpg"
+    "somepics": "https://cdn.some.pics/whitestone/6b1c1ec329381.jpg",
+    "statuslog": "https://status.lol/whitestone/6b1e2285a1d46",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-12_224350"
   },
   "jcrt-25.3-donadio": {
     "somepics": "https://cdn.some.pics/whitestone/6b1c1eaa114cf.jpg"
@@ -33,5 +35,15 @@
     "statuslog": "https://status.lol/whitestone/6b1d035a3e8bf",
     "weblog": "https://whitestone.weblog.lol/2026/12/keep-jcrt-open-year-end-2026",
     "wordwrap": "https://whitestone.wordwrap.lol/2026-12-12_021835"
+  },
+  "jcrt-25.2-launch": {
+    "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4jmdaousg2d",
+    "somepics": "https://cdn.some.pics/whitestone/6b1e22892b0ce.jpg",
+    "statuslog": "https://status.lol/whitestone/6b1e228b9d94c",
+    "weblog": "https://whitestone.weblog.lol/2026/12/jcrt-25-2-summer-2026",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-12_224356"
+  },
+  "bluesky https://doi.org/10.17613/3fdz6-ha371": {
+    "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4jmdewre72t"
   }
 }
