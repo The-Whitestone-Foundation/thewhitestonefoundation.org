@@ -17,7 +17,9 @@
     "wordwrap": "https://whitestone.wordwrap.lol/2026-12-13_215329"
   },
   "jcrt-25.3-makili-aliyev": {
-    "somepics": "https://cdn.some.pics/whitestone/6b1c1e85c60b2.jpg"
+    "somepics": "https://cdn.some.pics/whitestone/6b1c1e85c60b2.jpg",
+    "statuslog": "https://status.lol/whitestone/6b205cd8018f3",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-14_151712"
   },
   "jcrt-25.3-peterson": {
     "somepics": "https://cdn.some.pics/whitestone/6b1c1e7295deb.jpg"
@@ -51,5 +53,8 @@
   "bluesky https://jcrt.org/archives/25.2/": {},
   "bluesky https://doi.org/10.17613/r5x9r-b8h72": {
     "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4lzy4f6qx2w"
+  },
+  "bluesky https://doi.org/10.17613/9f2wb-fzg57": {
+    "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4nucghn452t"
   }
 }
