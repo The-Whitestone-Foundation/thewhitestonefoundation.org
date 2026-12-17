@@ -32,7 +32,9 @@
     "wordwrap": "https://whitestone.wordwrap.lol/2026-12-16_151617"
   },
   "jcrt-25.3-stanowski": {
-    "somepics": "https://cdn.some.pics/whitestone/6b1c1e3a12aeb.jpg"
+    "somepics": "https://cdn.some.pics/whitestone/6b1c1e3a12aeb.jpg",
+    "statuslog": "https://status.lol/whitestone/6b2422bb94fc8",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-17_115820"
   },
   "jcrt-25.3-zajkovska": {
     "somepics": "https://cdn.some.pics/whitestone/6b1c1e13b0da1.jpg"
@@ -66,5 +68,8 @@
   },
   "bluesky https://doi.org/10.17613/yd5dx-jfv24": {
     "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4sv6malny2t"
+  },
+  "bluesky https://doi.org/10.17613/y7t8z-j5q71": {
+    "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4v2lkofsg2v"
   }
 }
