@@ -42,7 +42,7 @@ jobs:
         run: node scripts/omglol-post.mjs $([ "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" = "true" ] && echo --dry-run)
 
       # Commit even after a partial failure, so what did go out is never posted twice.
-      - name: Save posted state
+      - name: Save posted state and later.place links
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}

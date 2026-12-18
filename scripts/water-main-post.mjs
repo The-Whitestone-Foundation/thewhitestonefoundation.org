@@ -229,11 +229,18 @@ async function readQueue(entries, token, now) {
 		headers,
 		(last) => Date.parse(last.created_at) < since,
 	);
+	const live = published.filter((s) => Date.parse(s.created_at) >= since);
 	const items = [
-		...published.filter((s) => Date.parse(s.created_at) >= since).flatMap((s) => toItems(s.content, s.created_at)),
+		...live.flatMap((s) => toItems(s.content, s.created_at)),
 		...scheduled.flatMap((s) => toItems(s.params.text, s.scheduled_at)),
 	];
-	return Object.assign(items, { links });
+	return Object.assign(items, { links, live });
+}
+
+// Mastodon can hold posts for a week. Only hand off links after publication.
+function publishedLinks(live, known) {
+	return live.filter((s) => s.visibility === "public" && central(new Date(s.created_at)).day >= START)
+		.flatMap((s) => linksIn(s.content).filter((url) => known.has(url)));
 }
 
 // Hand-written posts due within the week ahead whose link is not already posted or scheduled.
@@ -260,6 +267,12 @@ async function main() {
 	const additions = plan(entries, queued, now);
 	const counts = tagCounts(entries);
 	const queue = fs.existsSync(QUEUE_FILE) ? JSON.parse(fs.readFileSync(QUEUE_FILE, "utf8")) : [];
+	if (!dryRun && central(now).day >= START) {
+		const file = new URL("./later-place-water-main.json", import.meta.url);
+		const known = new Set([...Object.keys(entries), ...queue.map((item) => item.url)].map(normal));
+		const urls = new Set([...JSON.parse(fs.readFileSync(file, "utf8")), ...publishedLinks(queued.live, known)]);
+		fs.writeFileSync(file, JSON.stringify([...urls], null, 2) + "\n");
+	}
 	const handwritten = dueHandwritten(queue, queued.links, now);
 	console.log(`${handwritten.length} hand-written to schedule.`);
 	console.log(`${total} eligible, ${queued.length} already posted or scheduled, ${additions.length} to schedule.`);
@@ -289,6 +302,9 @@ async function main() {
 }
 
 function selfTest() {
+	const status = { visibility: "public", created_at: "2027-01-01T06:00Z", content: '<a href="https://a.test/">Read</a>' };
+	assert.deepEqual(publishedLinks([status, { ...status, visibility: "private" },
+		{ ...status, created_at: "2027-01-01T05:59Z" }], new Set(["https://a.test/"])), ["https://a.test/"]);
 	const iso = (day, minutes) => fromCentral(day, minutes).toISOString();
 	assert.equal(iso("2027-01-15", 361), "2027-01-15T12:01:00.000Z");
 	assert.equal(iso("2027-07-15", 361), "2027-07-15T11:01:00.000Z");

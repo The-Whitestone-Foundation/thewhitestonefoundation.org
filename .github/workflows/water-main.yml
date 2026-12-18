@@ -55,24 +55,24 @@ jobs:
           WATER_MAIN_BUILDS: ${{ runner.temp }}/builds
         run: node scripts/water-main-crawl.mjs
 
+      # Collect links from published statuses before saving the crawl.
+      - name: Queue posts
+        if: ${{ !cancelled() && steps.crawl.outcome != 'skipped' }}
+        env:
+          MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+        run: node scripts/water-main-post.mjs $([ "$DRY_RUN" = "true" ] && echo --dry-run)
+
       # The commit triggers the site build that republishes water-main.xml.
       # Runs even when a site refused the crawler, so everything else is still saved.
-      - name: Save collected content
+      - name: Save collected content and later.place links
         if: ${{ !cancelled() && steps.crawl.outcome != 'skipped' && env.DRY_RUN != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add src/_data/watermain.json
+          git add src/_data/watermain.json scripts/later-place-water-main.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "update: water main content"
           git pull --rebase
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
-
-      # Still queue from the saved data if collecting or pushing failed.
-      - name: Queue posts
-        if: ${{ !cancelled() && steps.crawl.outcome != 'skipped' }}
-        env:
-          MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
-        run: node scripts/water-main-post.mjs $([ "$DRY_RUN" = "true" ] && echo --dry-run)

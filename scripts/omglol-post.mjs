@@ -127,13 +127,20 @@ const services = {
 	],
 };
 
+// The private later.place workflow reads these URLs from the posted state.
+function laterUrl(entry, now) {
+	if (now < new Date("2027-01-01T00:00:00-06:00")) return;
+	return entry.url || (entry.id.startsWith("https://") ? entry.id :
+		[entry.statuslog, entry.wordwrap, entry.bluesky, entry.somepics].join(" ").match(/https?:\/\/[^\s]+[^\s.,;:!?)]/)?.[0]);
+}
+
 async function main() {
 	const dryRun = process.argv.includes("--dry-run");
 	const state = readJson(STATE_FILE, {});
 	const now = new Date();
 	const covered = JSON.stringify([readJson(QUEUE_FILE, []), readJson(SOCIAL_QUEUE_FILE, [])]);
 	const fresh = nextNew(readJson(WATERMAIN_FILE, {}), state, now, covered);
-	const handwritten = readJson(SOCIAL_QUEUE_FILE, []).map(({ at, url, bluesky }) => ({ id: `bluesky ${url}`, at, bluesky }));
+	const handwritten = readJson(SOCIAL_QUEUE_FILE, []).map(({ at, url, bluesky }) => ({ id: `bluesky ${url}`, at, url, bluesky }));
 	const entries = [...due([...readJson(QUEUE_FILE, []), ...handwritten], now), ...(fresh ? [fresh] : [])];
 	console.log(`${dryRun ? "DRY RUN: " : ""}${entries.length} due.`);
 	let failed = 0;
@@ -152,6 +159,7 @@ async function main() {
 			}
 			try {
 				state[entry.id][name] = await send(entry, state[entry.id]);
+				state[entry.id].laterPlace = laterUrl(entry, now);
 				console.log(`Posted ${entry.id} to ${name}: ${state[entry.id][name]}`);
 				fs.writeFileSync(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`);
 			} catch (error) {
@@ -164,6 +172,9 @@ async function main() {
 }
 
 function selfTest() {
+	const samplePost = { id: "post", statuslog: "Read https://jcrt.org/archives/25.3/." };
+	assert.equal(laterUrl(samplePost, new Date("2027-01-01T05:59Z")), undefined);
+	assert.equal(laterUrl(samplePost, new Date("2027-01-01T06:00Z")), "https://jcrt.org/archives/25.3/");
 	for (const entry of readJson(QUEUE_FILE, [])) {
 		assert(entry.id && !Number.isNaN(Date.parse(entry.at)), JSON.stringify(entry));
 		assert(entry.statuslog || entry.wordwrap, `${entry.id} has no text`);
