@@ -37,7 +37,9 @@
     "wordwrap": "https://whitestone.wordwrap.lol/2026-12-17_115820"
   },
   "jcrt-25.3-zajkovska": {
-    "somepics": "https://cdn.some.pics/whitestone/6b1c1e13b0da1.jpg"
+    "somepics": "https://cdn.some.pics/whitestone/6b1c1e13b0da1.jpg",
+    "statuslog": "https://status.lol/whitestone/6b257162a7f91",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-18_114611"
   },
   "whitestone-year-end-2026": {
     "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4hhu2tyoq2t",
@@ -76,5 +78,8 @@
     "somepics": "https://cdn.some.pics/whitestone/6b245fbd04627.jpg",
     "weblog": "https://whitestone.weblog.lol/2026/12/jcrt-25-3-durante-sacralizing-the-nation",
     "wordwrap": "https://whitestone.wordwrap.lol/2026-12-17_161840"
+  },
+  "bluesky https://doi.org/10.17613/apcmz-g6r82": {
+    "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4xkeqxwez2x"
   }
 }
