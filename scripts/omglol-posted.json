@@ -81,5 +81,12 @@
   },
   "bluesky https://doi.org/10.17613/apcmz-g6r82": {
     "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4xkeqxwez2x"
+  },
+  "jcrt-24.2-launch": {
+    "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4zyy2hwa72n",
+    "somepics": "https://cdn.some.pics/whitestone/6b26bb1634707.jpg",
+    "statuslog": "https://status.lol/whitestone/6b26bb1a5717e",
+    "weblog": "https://whitestone.weblog.lol/2026/12/jcrt-24-2-winter-2026",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-19_111259"
   }
 }
