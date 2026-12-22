@@ -49,7 +49,7 @@ jobs:
         run: |
           python3 scripts/xmit/release.py thewhitestonefoundation.org
           python3 scripts/xmit/prepare.py _xmit/thewhitestonefoundation.org
-          python3 scripts/xmit/route.py https://whitestone-oai-pmh.editor-jcrt.workers.dev _xmit/thewhitestonefoundation.org
+          python3 scripts/xmit/route.py https://oai.thewhitestonefoundation.org _xmit/thewhitestonefoundation.org
           test "$(grep -c '^\[\[redirects\]\]' _xmit/thewhitestonefoundation.org/xmit.toml)" -ge 4
 
       # xmit takes about 24 requests at a time and answers 503 to the rest; a large upload sends more
