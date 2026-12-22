@@ -1,7 +1,7 @@
 import markdownIt from 'markdown-it';
 import yaml from 'js-yaml';
 import { Buffer } from 'node:buffer';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const md = markdownIt({ html: true, breaks: true, linkify: true, typographer: true });
 const metadataData = yaml.load(readFileSync('./src/_data/metadata.yaml', 'utf8'));
@@ -98,6 +98,12 @@ const byConfiguredOrder = (order) => (a, b) => {
 };
 
 export default async function (eleventyConfig) {
+  // Pages without a date take it from Git. The default is when the file was created on disk,
+  // which in a GitHub build is the build time, so every such page changed on every deploy.
+  eleventyConfig.addDateParsing(function (date) {
+    const file = this.page.inputPath;
+    if (!date && !/\d{4}-\d{2}-\d{2}/.test(file) && existsSync(file)) return "git Last Modified";
+  });
   eleventyConfig.setLibrary('md', md);
   eleventyConfig.addPassthroughCopy({ 'src/static': '/' });
   // Copy the Atom feed stylesheet to the path the feeds reference (/feed/…),

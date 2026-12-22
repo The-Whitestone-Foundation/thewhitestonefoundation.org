@@ -22,11 +22,14 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
         with:
           ref: main
+          # Full history without old file contents, for the Git dates in eleventy.config.js.
+          fetch-depth: 0
+          filter: blob:none
           submodules: true
 
       - uses: actions/setup-node@v5
@@ -49,10 +52,21 @@ jobs:
           python3 scripts/xmit/route.py https://whitestone-oai-pmh.editor-jcrt.workers.dev _xmit/thewhitestonefoundation.org
           test "$(grep -c '^\[\[redirects\]\]' _xmit/thewhitestonefoundation.org/xmit.toml)" -ge 4
 
+      # xmit takes about 24 requests at a time and answers 503 to the rest; a large upload sends more
+      # than that by itself. Files that arrived are kept, so each try sends only what is missing.
       - name: Upload
         env:
           XMIT_KEY: ${{ secrets.XMIT_KEY }}
-        run: npx --yes @xmit.co/xmit@0.5.2-0 thewhitestonefoundation.org@886 _xmit/thewhitestonefoundation.org
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3 4 5 6 7 8; do
+            npx --yes @xmit.co/xmit@0.5.2-0 thewhitestonefoundation.org@886 _xmit/thewhitestonefoundation.org 2>&1 | tee "$RUNNER_TEMP/upload.log" && exit 0
+            # Server and network errors are worth another try. A bad key or rejected settings are not.
+            grep -qE 'status (code )?5|failed to ' "$RUNNER_TEMP/upload.log" || exit 1
+            echo "::warning::Upload attempt $attempt failed"
+            [ "$attempt" = 8 ] || sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Check the live site
         run: |
