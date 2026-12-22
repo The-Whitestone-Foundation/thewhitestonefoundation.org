@@ -186,15 +186,13 @@ export default async function (eleventyConfig) {
     const text = stripHtml(value);
     return text.length > count ? `${text.slice(0, count).trim()}...` : text;
   });
-  eleventyConfig.addFilter('readableDate', (dateObj) =>
-    dateObj
-      ? new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(dateObj)
-      : ''
-  );
-  eleventyConfig.addFilter('htmlDateString', (dateObj) =>
-    dateObj ? dateObj.toISOString().slice(0, 10) : ''
-  );
-  eleventyConfig.addFilter('isoDate', (dateObj) => (dateObj ? dateObj.toISOString() : ''));
+  const dateFormat = new Intl.DateTimeFormat('en-US', {
+    month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+  });
+  const isoDate = (value) => value ? new Date(value).toISOString() : '';
+  eleventyConfig.addFilter('readableDate', (value) => value ? dateFormat.format(new Date(value)) : '');
+  eleventyConfig.addFilter('htmlDateString', (value) => isoDate(value).slice(0, 10));
+  eleventyConfig.addFilter('isoDate', isoDate);
   eleventyConfig.addFilter('baseUrl', function (url) {
     const siteUrl = process.env.URL || this?.ctx?.metadata?.url || this?.context?.metadata?.url || metadata.url || 'http://localhost:8080/';
     if (!url || url === '/') return siteUrl.replace(/\/$/, '');

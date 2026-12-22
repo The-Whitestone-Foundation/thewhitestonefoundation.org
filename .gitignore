@@ -8,3 +8,4 @@ _site
 *.log
 .cache
 .eleventy-cache
+_xmit/

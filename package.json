@@ -21,7 +21,7 @@
     "start": "npm run dev"
   },
   "devDependencies": {
-    "@11ty/eleventy": "4.0.0-alpha.10",
+    "@11ty/eleventy": "4.0.0-alpha.13",
     "cross-env": "^10.1.0",
     "esbuild": "0.28.1",
     "js-yaml": "4.3.3",
@@ -37,6 +37,6 @@
     "esbuild@0.28.1": true
   },
   "dependencies": {
-    "@awesome.me/buildawesome": "4.0.0-alpha.12"
+    "@awesome.me/buildawesome": "4.0.0-alpha.13"
   }
 }

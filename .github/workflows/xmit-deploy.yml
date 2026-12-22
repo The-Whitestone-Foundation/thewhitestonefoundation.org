@@ -1,0 +1,67 @@
+name: Deploy to xmit
+
+# Builds thewhitestonefoundation.org and uploads it to xmit (team 886), which serves the live site.
+# Needs the repository secret XMIT_KEY, a key for that team.
+
+on:
+  push:
+    branches: [main]
+  # Water Main commits with the workflow token, which never starts a push workflow.
+  workflow_run:
+    workflows: [Water Main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-xmit
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          submodules: true
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci --no-audit --fund=false
+
+      - name: Build
+        env:
+          ELEVENTY_ENV: production
+        run: npm run build
+
+      # Uploading _site by itself would drop the redirects, the headers and the /oai endpoint.
+      - name: Package for xmit
+        run: |
+          python3 scripts/xmit/release.py thewhitestonefoundation.org
+          python3 scripts/xmit/prepare.py _xmit/thewhitestonefoundation.org
+          python3 scripts/xmit/route.py https://whitestone-oai-pmh.editor-jcrt.workers.dev _xmit/thewhitestonefoundation.org
+          test "$(grep -c '^\[\[redirects\]\]' _xmit/thewhitestonefoundation.org/xmit.toml)" -ge 4
+
+      - name: Upload
+        env:
+          XMIT_KEY: ${{ secrets.XMIT_KEY }}
+        run: npx --yes @xmit.co/xmit@0.5.2-0 thewhitestonefoundation.org@886 _xmit/thewhitestonefoundation.org
+
+      - name: Check the live site
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS https://thewhitestonefoundation.org/ | cmp -s - _xmit/thewhitestonefoundation.org/index.html; then
+              echo "thewhitestonefoundation.org is serving this build."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::The upload finished, but thewhitestonefoundation.org is not serving this build."
+          exit 1
