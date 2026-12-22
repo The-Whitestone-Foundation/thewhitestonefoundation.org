@@ -81,5 +81,37 @@
   },
   "bluesky https://doi.org/10.17613/apcmz-g6r82": {
     "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4xkeqxwez2x"
+  },
+  "jcrt-24.2-launch": {
+    "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n4zyy2hwa72n",
+    "somepics": "https://cdn.some.pics/whitestone/6b26bb1634707.jpg",
+    "statuslog": "https://status.lol/whitestone/6b26bb1a5717e",
+    "weblog": "https://whitestone.weblog.lol/2026/12/jcrt-24-2-winter-2026",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-19_111259"
+  },
+  "jcrt-24.2-preface": {
+    "somepics": "https://cdn.some.pics/whitestone/6b26f7ae9121a.jpg",
+    "statuslog": "https://status.lol/whitestone/6b26f7b1707dd",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-19_153132"
+  },
+  "jcrt-24.2-introduction": {
+    "somepics": "https://cdn.some.pics/whitestone/6b280fbfddfba.jpg",
+    "statuslog": "https://status.lol/whitestone/6b280fc27a79b",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-20_112628"
+  },
+  "jcrt-24.2-wagner": {
+    "somepics": "https://cdn.some.pics/whitestone/6b284d221eaf1.jpg",
+    "statuslog": "https://status.lol/whitestone/6b284d24b7509",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-20_154821"
+  },
+  "jcrt-24.2-modrow": {
+    "somepics": "https://cdn.some.pics/whitestone/6b29960e559c4.jpg",
+    "statuslog": "https://status.lol/whitestone/6b299611614fa",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-21_151146"
+  },
+  "jcrt-24.2-nahar": {
+    "somepics": "https://cdn.some.pics/whitestone/6b299612e690d.jpg",
+    "statuslog": "https://status.lol/whitestone/6b299615ef939",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-21_151150"
   }
 }
