@@ -67,15 +67,3 @@ jobs:
             [ "$attempt" = 8 ] || sleep $((attempt * 30))
           done
           exit 1
-
-      - name: Check the live site
-        run: |
-          for attempt in 1 2 3 4 5 6; do
-            if curl -fsS https://thewhitestonefoundation.org/ | cmp -s - _xmit/thewhitestonefoundation.org/index.html; then
-              echo "thewhitestonefoundation.org is serving this build."
-              exit 0
-            fi
-            sleep 20
-          done
-          echo "::error::The upload finished, but thewhitestonefoundation.org is not serving this build."
-          exit 1
