@@ -1,4 +1,3 @@
-[![Netlify Status](https://api.netlify.com/api/v1/badges/ef345c83-b57e-4f35-8cf2-083badc51feb/deploy-status)](https://app.netlify.com/projects/thewhitestonefoundation/deploys)
 [![Deploy to xmit](https://github.com/The-Whitestone-Foundation/thewhitestonefoundation.org/actions/workflows/xmit-deploy.yml/badge.svg?branch=main)](https://github.com/The-Whitestone-Foundation/thewhitestonefoundation.org/actions/workflows/xmit-deploy.yml)
 [![Whitestone Posts](https://github.com/The-Whitestone-Foundation/thewhitestonefoundation.org/actions/workflows/omglol-post.yml/badge.svg?branch=main)](https://github.com/The-Whitestone-Foundation/thewhitestonefoundation.org/actions/workflows/omglol-post.yml)
 [![Water Main](https://github.com/The-Whitestone-Foundation/thewhitestonefoundation.org/actions/workflows/water-main.yml/badge.svg?branch=main)](https://github.com/The-Whitestone-Foundation/thewhitestonefoundation.org/actions/workflows/water-main.yml)
