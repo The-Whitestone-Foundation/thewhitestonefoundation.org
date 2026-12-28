@@ -173,5 +173,17 @@
     "somepics": "https://cdn.some.pics/whitestone/6b31919347e4e.jpg",
     "statuslog": "https://status.lol/whitestone/6b3191969015d",
     "wordwrap": "https://whitestone.wordwrap.lol/2026-12-27_163047"
+  },
+  "jcrt-24.2-alencar": {
+    "somepics": "https://cdn.some.pics/whitestone/6b32e6e6d2c47.jpg",
+    "statuslog": "https://status.lol/whitestone/6b32e6eac53e7",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-28_164707"
+  },
+  "jcrt-25.1-launch": {
+    "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n5r7u4qggi2j",
+    "somepics": "https://cdn.some.pics/whitestone/6b32e6edb4ada.jpg",
+    "statuslog": "https://status.lol/whitestone/6b32e6f6462d8",
+    "weblog": "https://whitestone.weblog.lol/2026/12/jcrt-25-1-spring-2026",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-28_164718"
   }
 }
