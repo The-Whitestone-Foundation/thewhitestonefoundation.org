@@ -18,6 +18,11 @@
   {# Hero is a CSS background-image, so the browser can't discover its own priority; hint it explicitly since it's the page's LCP element. #}
   <link rel="preload" as="image" href="{{ hero.image }}" fetchpriority="high">
   {% endif %}
+  {% for script in metadata.head.script %}
+  {% if script.preload %}
+  <link rel="preload" href="{{ script.src }}" as="script"{% if script.crossorigin %} crossorigin="{{ script.crossorigin }}"{% endif %}>
+  {% endif %}
+  {% endfor %}
   {% for item in favicons.links %}
   <link rel="{{ item.rel }}"{% if item.type %} type="{{ item.type }}"{% endif %}{% if item.sizes %} sizes="{{ item.sizes }}"{% endif %} href="{{ item.href }}" />
   {% endfor %}
@@ -46,7 +51,7 @@
   <meta name="twitter:card" content="{{ metadata.seo.twitter.card }}">
   {% include "partials/zotero.njk" %}
   {% for script in metadata.head.script %}
-  <script src="{{ script.src }}"{% if script.defer %} defer{% endif %}></script>
+  <script src="{{ script.src }}"{% if script.defer %} defer{% endif %}{% if script.crossorigin %} crossorigin="{{ script.crossorigin }}"{% endif %}></script>
   {% endfor %}
   {% if schema %}
   <script type="application/ld+json">{{ schema | jsonLd | safe }}</script>

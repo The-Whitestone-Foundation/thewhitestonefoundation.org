@@ -74,6 +74,10 @@ head:
   script:
     - src: "/assets/js/index.js"
       defer: true
+    - src: "https://neatstats.net/view.js"
+      defer: true
+      preload: true
+      crossorigin: "anonymous"
   meta:
     - name: "theme-color"
       content: "#caf0f8"
