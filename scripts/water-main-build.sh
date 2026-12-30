@@ -9,11 +9,12 @@ out=$(cd "$1" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Each repository is named after its host, except jcrt.org.
+# Each repository is named after its host, except jcrt.org and esthesis.org.
 for site in thewhitestonefoundation.org=thewhitestonefoundation.org \
 	thenewpolis.com=thenewpolis.com \
 	journal.thenewpolis.com=journal.thenewpolis.com \
-	jcrt.org=jcrt-v2; do
+	jcrt.org=jcrt-v2 \
+	esthesis.org=esthesis-v2; do
 	host=${site%=*}
 	repo=${site#*=}
 	echo "::group::$host from GitHub"

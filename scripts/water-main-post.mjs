@@ -121,6 +121,11 @@ function plan(entries, queued, now) {
 	return added.sort((a, b) => a.at - b.at);
 }
 
+// Posts about JCRT end by pointing to JCRT's own Mastodon account; beep.town bots may not @-mention, so it is a link.
+// After the article link, so the article still gets the preview card. omglol-post.mjs swaps it for Bluesky.
+const JCRT_MASTODON_LINE = "Follow JCRT: https://mastodon.social/@jcrt";
+const isJcrt = (url) => /(^|\.)jcrt\.org$/.test(new URL(url).hostname);
+
 const GENERIC = new Set(["icymi", "posts", "post", "uncategorized", "blog", "general", "article", "articles", "news"]);
 const STOPWORDS = new Set(
 	("about after again against also among another because been before being between both could does from have here into more most " +
@@ -165,7 +170,9 @@ function hashtags(entry, counts) {
 function formatPost(url, entry, icymi, counts) {
 	// beep.town forbids bots mentioning people, so an @ in a title must not become a mention.
 	const title = entry.title.replace(/@(?=\w)/g, "@​").slice(0, 400);
-	return `${icymi ? "#ICYMI " : ""}${title}\n\n${url}\n\n${hashtags(entry, counts).join(" ")}`.trim();
+	return [`${icymi ? "#ICYMI " : ""}${title}`, hashtags(entry, counts).join(" "), url, isJcrt(url) && JCRT_MASTODON_LINE]
+		.filter(Boolean)
+		.join("\n\n");
 }
 
 const normal = (url) => {
@@ -349,7 +356,8 @@ function selfTest() {
 	const sample = entry({ title: "Ask @someone about Derrida's Politics", tags: ["love", "practical politics", "posts"] });
 	const text = formatPost("https://a.test/x/", sample, true, new Map());
 	assert(text.startsWith("#ICYMI Ask @​someone"));
-	assert(text.endsWith("https://a.test/x/\n\n#Love #PracticalPolitics #Someone"), text);
+	assert(text.endsWith("\n\n#Love #PracticalPolitics #Someone\n\nhttps://a.test/x/"), text);
+	assert(formatPost("https://jcrt.org/archives/1.1/x/", sample, true, new Map()).endsWith(`https://jcrt.org/archives/1.1/x/\n\n${JCRT_MASTODON_LINE}`));
 	const html = '<p>#ICYMI T</p><p><a href="https://a.test/x/"><span class="invisible">https://</span><span>a.test/x/</span></a></p>';
 	assert(linksIn(html).includes("https://a.test/x/"));
 	assert(linksIn('<a href="https://a.test/d&#39;amato/">x</a>').includes("https://a.test/d'amato/"));
@@ -358,7 +366,7 @@ function selfTest() {
 	assert(times.length === 15 && times.every((at, i) => !i || at - times[i - 1] >= 60 * MINUTE), "new issue posts in a burst");
 	const queue = fs.existsSync(QUEUE_FILE) ? JSON.parse(fs.readFileSync(QUEUE_FILE, "utf8")) : [];
 	for (const item of queue) {
-		assert(!Number.isNaN(Date.parse(item.at)) && item.text.includes(item.url) && !/@\w/.test(item.text), item.url);
+		assert(!Number.isNaN(Date.parse(item.at)) && item.text.includes(item.url) && !/(^|[^/\w])@\w/.test(item.text), item.url); // a mention, but not /@name inside a link
 		assert(item.text.length <= 500, `Hand-written post too long: ${item.url}`);
 	}
 	const hand = [{ at: "2027-01-05T10:03:00-06:00", url: "https://doi.org/10.1/x", text: "x https://doi.org/10.1/x" }];

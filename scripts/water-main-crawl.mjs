@@ -47,6 +47,13 @@ const SITES = [
 		],
 		pages: ["/archiving/", "/copyright/", "/ethics/", "/open-access/", "/peer-review/", "/submissions/", "/support/"],
 	},
+	{
+		host: "esthesis.org",
+		sources: ["/sitemap.xml"],
+		// Posts sit at the root, beside a handful of index pages.
+		articles: [/^\/(?!(about|archive|categories|contact|contributors|search|submissions|tags)\/$)[^/]+\/$/],
+		pages: ["/about/", "/submissions/"],
+	},
 	// Substack feeds only carry the latest posts, so the sitemap is read as well.
 	{ host: "explore.wildglobalization.com", sources: ["/feed", "/sitemap.xml"], articles: [/^\/p\/(?!about(-|$))[^/]+$/], pages: [], slow: true },
 	{ host: "www.thegloboscope.com", sources: ["/feed", "/sitemap.xml"], articles: [/^\/p\/(?!about(-|$))[^/]+$/], pages: [], slow: true },
@@ -194,7 +201,8 @@ function parsePage(html) {
 	const ld = (key) => nodes.map((node) => node[key]).filter((value) => value !== undefined);
 
 	const title = clean(
-		first("citation_title", "og:title") ?? html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1],
+		// "title" before og:title: Esthesis sets og:title to the site name.
+		first("citation_title", "title", "og:title") ?? html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1],
 	);
 	const rawDate = String(first("citation_publication_date", "article:published_time", "dc:date") ?? ld("datePublished")[0] ?? "");
 	const date = rawDate.match(/^\d{4}([-/]\d{2}[-/]\d{2})?/)?.[0].replaceAll("/", "-") ?? "";
