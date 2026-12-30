@@ -14,6 +14,7 @@
 ## 📚 Now publishing
 
 - [JCRT 25.3: Populism, Nationalism, and the Future of Democracy](https://jcrt.org/archives/25.3/)
+- [Call for papers: Audience and Algorithms](https://jcrt.org/blog/2026-12-29-audience-and-algorithms/), conference April 1–2, 2027. Proposals due February 15.
 
 ## 🔗 Find us
 
