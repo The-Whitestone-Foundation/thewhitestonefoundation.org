@@ -223,5 +223,10 @@
   "beep.town 117881765184265628": {
     "bluesky": "https://bsky.app/profile/thewhitestonefoundation.org/post/3n5yhxeluv52u",
     "statuslog": "https://status.lol/whitestone/6b36b46e71df3"
+  },
+  "jcrt-25.1-rodgers-falk": {
+    "somepics": "https://cdn.some.pics/whitestone/6b370130f3895.jpg",
+    "statuslog": "https://status.lol/whitestone/6b370133a6c76",
+    "wordwrap": "https://whitestone.wordwrap.lol/2026-12-31_192820"
   }
 }
